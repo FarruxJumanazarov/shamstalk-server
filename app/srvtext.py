@@ -34,6 +34,9 @@ UZ = {
     "Shams Talk server setup. Press Enter to take the answer in brackets.":
         "Shams Talk serverini sozlash. Qavs ichidagi javobni olish uchun Enter bosing.",
     "Server name": "Server nomi",
+    "Main room name": "Asosiy xona nomi",
+    "The room name must be 2-40 characters": "Xona nomi 2-40 belgi bo'lsin",
+    "Main room name:": "Asosiy xona nomi:",
     "Port (TCP and UDP)": "Port (TCP va UDP)",
     "A separate UDP port?": "UDP uchun alohida port kerakmi?",
     "UDP port": "UDP port",
@@ -183,6 +186,9 @@ RU = {
     "Shams Talk server setup. Press Enter to take the answer in brackets.":
         "Настройка сервера Shams Talk. Нажмите Enter, чтобы принять ответ в скобках.",
     "Server name": "Название сервера",
+    "Main room name": "Название главной комнаты",
+    "The room name must be 2-40 characters": "Название комнаты: от 2 до 40 символов",
+    "Main room name:": "Название главной комнаты:",
     "Port (TCP and UDP)": "Порт (TCP и UDP)",
     "A separate UDP port?": "Отдельный порт для UDP?",
     "UDP port": "Порт UDP",

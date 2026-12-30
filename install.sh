@@ -1,7 +1,7 @@
 #!/bin/sh
 # Shams Talk server: installs as a system service (Debian, Ubuntu and others with systemd).
 #   sudo ./install.sh                       questions one by one
-#   sudo ./install.sh --name "Friends" --port 10450 --admin ali --lang en --yes
+#   sudo ./install.sh --name "Friends" --room "Friends" --port 10450 --admin ali --lang en --yes
 # Every option is passed to: shamstalk-server setup
 set -e
 APP=/opt/shamstalk-server

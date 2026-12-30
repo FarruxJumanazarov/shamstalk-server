@@ -27,7 +27,7 @@ import library as lib_mod
 import srvconf
 from media_services import Services
 
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 SEEN_KEEP = 12 * 3600  # how long a room's files stay reachable for somebody who left it
 KNOCK_TTL = 300  # a knock waits for the owner's answer 5 minutes, as long as the owner's window keeps it
 PROTO = 2
@@ -51,6 +51,7 @@ MAX_XFER_PER_IP = 40
 MAX_CONN = 300
 MAX_ROOMS_PER_USER = 3
 MAIN_ROOM = 1
+OLD_MAIN = ("Shams xonasi", "Asosiy umumiy xona")  # the name every server got before 2.0.3; the official one keeps it
 MAX_DEPTH = 5  # rooms inside rooms
 
 FLOORS = ["gilam", "parket", "yogoch", "kafel", "marmar", "linoleum", "beton",
@@ -420,7 +421,28 @@ class Server:
         self.dev = dev_mod.Dev(self, DATA) if DIRECTORY else None  # the developer panel lives on the official server
         self.services.path_guard = self.library.still_ok
         self.reading = collections.Counter()  # file id -> downloads going on now (it is not deleted under them)
+        self.name_main_room()
         self.ensure_admin_code()
+
+    def name_main_room(self):
+        """Once: a server opened before 2.0.3 got the main room "Shams xonasi"; it takes the server's own name,
+        unless the owner had named it himself. The official server keeps its name."""
+        if DIRECTORY or self.db.one("SELECT 1 FROM settings WHERE k='main_room_named'"):
+            return
+        row = self.room_row(MAIN_ROOM)
+        if row and (row["name"], row["descr"]) == OLD_MAIN:
+            name = clean_text(self.settings.get("server_name"), 40) or "Shams Talk"
+            self.db.x("UPDATE rooms SET name=?, descr='' WHERE id=?", (name if len(name) >= 2 else "Shams Talk", MAIN_ROOM))
+            log.info("main room named after the server: %s", name)
+        self.db.x("INSERT OR REPLACE INTO settings(k,v) VALUES('main_room_named','1')")
+
+    def main_left(self, why_old, why_new, *args):
+        """Why someone is in the main room: the old sentence on the official server and where the room is still
+        "Shams xonasi" (every client translates it), otherwise one that names the room as it is."""
+        main = self.room_row(MAIN_ROOM)
+        if not main or DIRECTORY or main["name"] == OLD_MAIN[0]:
+            return why_old % args
+        return why_new % (args + (main["name"],))
 
     def next_sid(self):
         self._sid += 1
@@ -2243,15 +2265,19 @@ class Server:
             known = bool(row) and hmac.compare_digest(str(s.place.get("ticket")).encode(), self.ticket(row).encode())
         row = self.room_row(rid) if rid else None
         if rid and not row:
-            why = "Oldingi xonangiz o'chirilgan, Shams xonasidasiz."
+            why = self.main_left("Oldingi xonangiz o'chirilgan, Shams xonasidasiz.",
+                                 "Oldingi xonangiz o'chirilgan, siz asosiy xonadasiz (%s).")
         elif row and rid != MAIN_ROOM and not self.can_manage(s, row):
             closed = [a for a in [row] + self.ancestors(row) if a["id"] != MAIN_ROOM and self.room_banned(s, a["id"])]
             if closed:
-                why = "%s xonasidan bloklangansiz, Shams xonasidasiz." % closed[0]["name"]
+                why = self.main_left("%s xonasidan bloklangansiz, Shams xonasidasiz.",
+                                     "%s xonasidan bloklangansiz, siz asosiy xonadasiz (%s).", closed[0]["name"])
             elif len(self.members(rid)) >= row["max_users"]:
-                why = "%s xonasi to'la, Shams xonasidasiz." % row["name"]
+                why = self.main_left("%s xonasi to'la, Shams xonasidasiz.", "%s xonasi to'la, siz asosiy xonadasiz (%s).",
+                                     row["name"])
             elif not known and any(a["pw"] for a in [row] + self.ancestors(row)):
-                why = "%s xonasiga kirish uchun parol kerak, hozircha Shams xonasidasiz." % row["name"]
+                why = self.main_left("%s xonasiga kirish uchun parol kerak, hozircha Shams xonasidasiz.",
+                                     "%s xonasiga kirish uchun parol kerak, hozircha asosiy xonadasiz (%s).", row["name"])
                 ask = row if row["pw"] else None
         if not row or why:
             rid, x, y = MAIN_ROOM, -1, -1

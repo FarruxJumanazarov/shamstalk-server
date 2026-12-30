@@ -266,6 +266,11 @@ def apply_setup(c, v, d=None):
                    ("listed", "listed")):
         if key in v:
             set_setting(d, k, (v[key] or "Shams Talk") if k == "server_name" else int(v[key]))
+    room = clean_room(v.get("room") or "")
+    if room:  # the main room: its name as the owner gave it; the description that came with "Shams xonasi" goes
+        d.x("UPDATE rooms SET name=?, descr=CASE WHEN descr='Asosiy umumiy xona' THEN '' ELSE descr END WHERE id=1",
+            (room,))
+        set_setting(d, "main_room_named", 1)
     admin = (v.get("admin") or "").strip().lower()
     if admin and v.get("password") and not d.one("SELECT 1 FROM users WHERE login=?", (admin,)):
         no_root = not d.one("SELECT 1 FROM users WHERE root=1")
@@ -304,6 +309,17 @@ def save_tokens(c, cfg):
     owner_fix(path)
 
 
+def clean_room(name):
+    """A room name as the server takes it: one line, 2-40 characters."""
+    name = " ".join(str(name).split())[:40]
+    return name if len(name) >= 2 else ""
+
+
+def main_room_name(d):
+    r = d.one("SELECT name FROM rooms WHERE id=1")
+    return r["name"] if r else ""
+
+
 def setup(c, a):
     import shams_server
     yes = a.get("yes")
@@ -317,6 +333,16 @@ def setup(c, a):
     if not yes:
         out(T("Shams Talk server setup. Press Enter to take the answer in brackets."))
     name = a.get("name") or (name0 if yes else ask("Server name", name0 if name0 != "Shams Talk" else ""))
+    room0 = main_room_name(d)
+    if room0 == "Shams xonasi" or not room0:  # not named yet: the server's name is offered
+        room0 = name
+    room = clean_room(a.get("room") or "")
+    while not room:
+        room = room0 if yes else clean_room(ask("Main room name", room0))
+        if not room:
+            out(T("The room name must be 2-40 characters"))
+            if yes:
+                room = "Shams Talk"
     port = int(a.get("port") or (c.port if yes else ask_int("Port (TCP and UDP)", c.port)))
     udp = 0
     if not yes and ask_yes("A separate UDP port?", c.int("udp_port") not in (0, port)):
@@ -364,7 +390,7 @@ def setup(c, a):
     if not yes:
         listed = int(ask_yes("Show this server in the list of open servers? (its address becomes visible to everyone)",
                              bool(listed)))
-    apply_setup(c, {"name": name, "max_users": maxu, "guest_allowed": guests, "listed": listed, "admin": admin,
+    apply_setup(c, {"name": name, "room": room, "max_users": maxu, "guest_allowed": guests, "listed": listed, "admin": admin,
                     "nick": nick, "password": pw}, d)
     if admin:
         out(T("Administrator created"), admin)
@@ -654,7 +680,7 @@ def parse(argv):
     i = 0
     while i < len(argv):
         x = argv[i]
-        if x in ("--wd", "-wd", "--lang", "--name", "--port", "--admin", "--host") and i + 1 < len(argv):
+        if x in ("--wd", "-wd", "--lang", "--name", "--room", "--port", "--admin", "--host") and i + 1 < len(argv):
             a[x.lstrip("-")] = argv[i + 1]
             i += 2
             continue

@@ -77,7 +77,7 @@ cd shamstalk-server && sudo ./install.sh
 <p>Step 3. Answer the setup questions. They are plain text without frames or colours, so a screen reader reads them. The default answer is in brackets; Enter takes it. Yes/no answers are y and n in English, h and y in Uzbek, д and н in Russian.</p>
 
 1. Language: 1) English 2) O'zbekcha 3) Русский. The other questions and all answers use this language. You can change it later with "shamstalk-server setup", or for one command with --lang. The log is always in English.
-2. Server name, for example Friends.
+2. Server name, for example Friends. Then the name of the main room, where everyone comes in (Enter: the same as the server name).
 3. Port (10450), then whether UDP needs a separate port (no).
 4. The address people will type. The server finds its external IP with the help of the official server and offers it. If you have a domain, type it.
 5. The most people at once (100).
@@ -93,7 +93,7 @@ cd shamstalk-server && sudo ./install.sh
 <p>Installing without questions:</p>
 
 ```
-sudo ./install.sh --name "Friends" --port 10450 --admin ali --lang en --yes
+sudo ./install.sh --name "Friends" --room "Friends" --port 10450 --admin ali --lang en --yes
 ```
 
 <p>In this case the administrator password is generated and shown on the screen only once: write it down at once. The external address is found by itself; if you have a domain, add --host example.com.</p>
@@ -330,7 +330,7 @@ cd shamstalk-server && sudo ./install.sh
 <p>3-qadam. Sozlash savollariga javob bering. Savollar oddiy matnda, ramka va ranglarsiz, NVDA o'qiydi. Standart javob qavs ichida, Enter bosilsa o'sha olinadi. Ha/yo'q savollarida o'zbekchada h va y, ruschada д va н, inglizchada y va n.</p>
 
 1. Til: 1) English 2) O'zbekcha 3) Русский. Keyingi savollar va javoblar shu tilda. Tilni keyin "shamstalk-server setup" bilan yoki bitta buyruq uchun --lang bilan o'zgartirsa bo'ladi. Jurnal doim inglizcha.
-2. Server nomi, masalan Do'stlar.
+2. Server nomi, masalan Do'stlar. Keyin hamma kiradigan asosiy xona nomi (Enter: server nomi bilan bir xil).
 3. Port (10450), keyin UDP uchun alohida port kerakmi (yo'q).
 4. Odamlar yozadigan manzil. Server tashqi IP'ni rasmiy server yordamida o'zi aniqlab taklif qiladi. Domeningiz bo'lsa, o'shani yozing.
 5. Ko'pi bilan nechta odam (100).
@@ -346,7 +346,7 @@ cd shamstalk-server && sudo ./install.sh
 <p>Savollarsiz o'rnatish:</p>
 
 ```
-sudo ./install.sh --name "Do'stlar" --port 10450 --admin ali --lang uz --yes
+sudo ./install.sh --name "Do'stlar" --room "Do'stlar" --port 10450 --admin ali --lang uz --yes
 ```
 
 <p>Bu holda admin paroli o'zi yasaladi va ekranga faqat bir marta chiqadi: darhol yozib oling. Tashqi manzil o'zi aniqlanadi, domen bo'lsa --host uy.example.uz qo'shing.</p>
@@ -583,7 +583,7 @@ cd shamstalk-server && sudo ./install.sh
 <p>Шаг 3. Ответьте на вопросы настройки. Они простым текстом, без рамок и цветов, NVDA их читает. Ответ по умолчанию в скобках, Enter выбирает его. Да/нет: по-русски д и н, по-узбекски h и y, по-английски y и n.</p>
 
 1. Язык: 1) English 2) O'zbekcha 3) Русский. Остальные вопросы и ответы будут на этом языке. Позже язык меняется командой "shamstalk-server setup" или для одной команды ключом --lang. Журнал всегда на английском.
-2. Название сервера, например Друзья.
+2. Название сервера, например Друзья. Затем название главной комнаты, куда входят все (Enter: как название сервера).
 3. Порт (10450), затем нужен ли отдельный порт для UDP (нет).
 4. Адрес, который будут вводить люди. Сервер сам определяет внешний IP с помощью официального сервера и предлагает его. Если есть домен, введите его.
 5. Сколько человек одновременно (100).
@@ -599,7 +599,7 @@ cd shamstalk-server && sudo ./install.sh
 <p>Установка без вопросов:</p>
 
 ```
-sudo ./install.sh --name "Друзья" --port 10450 --admin ali --lang ru --yes
+sudo ./install.sh --name "Друзья" --room "Друзья" --port 10450 --admin ali --lang ru --yes
 ```
 
 <p>В этом случае пароль администратора создаётся сам и показывается на экране только один раз: сразу запишите его. Внешний адрес определяется сам, если есть домен, добавьте --host example.ru.</p>
