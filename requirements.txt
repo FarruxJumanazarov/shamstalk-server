@@ -1,0 +1,8 @@
+cryptography
+numpy
+av
+requests
+PySocks
+vk_api
+yandex-music
+yt-dlp

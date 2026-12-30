@@ -2,6 +2,8 @@
 
 <p>Run your own server for Shams Talk, an accessible spatial voice chat program: people walk around rooms and hear each other from where they stand. The server works on Linux (VPS) and on Windows, and everything in it, including the console setup, can be used with a screen reader.</p>
 
+<p>This repository holds the Linux server itself (the app folder, install.sh), so git clone is enough to install it. The Windows installer is too big for a repository and is only in Releases. The code is visible, but it is not open source: see <a href="LICENSE">LICENSE</a>.</p>
+
 <p><a href="#english">English</a> | <a href="#ozbekcha">O'zbekcha</a> | <a href="#russkiy">Русский</a></p>
 
 <p>Downloads: <a href="https://github.com/FarruxJumanazarov/shamstalk-server/releases/latest">latest release</a>. Every package is signed. The program and the server refuse an update whose signature, size or sha256 does not match.</p>
@@ -48,7 +50,14 @@ ssh root@95.46.12.7
 
 <p>The first time you are asked "Are you sure you want to continue connecting": type yes and press Enter. Then type the root password (it is not shown on the screen, this is normal) and press Enter.</p>
 
-<p>Step 2. Download and unpack the package, then run the installer:</p>
+<p>Step 2. Get the server and run the installer. With git (if it is missing: sudo apt install git):</p>
+
+```
+git clone https://github.com/FarruxJumanazarov/shamstalk-server.git
+cd shamstalk-server && sudo ./install.sh
+```
+
+<p>Or without git, as an archive:</p>
 
 ```
 wget https://github.com/FarruxJumanazarov/shamstalk-server/releases/latest/download/shamstalk-server-linux-x64.tar.gz
@@ -177,6 +186,7 @@ sudo shamstalk-server update
 - Windows: the new installer, with its signature checked, runs and replaces the server.
 - Even if GitHub itself were broken into, a fake version would not pass: the signing key exists only on the developer's computer.
 - An update never changes the certificate.
+- If you installed with git clone, this also works: git pull, then sudo ./install.sh in the same folder. The installer replaces the program and keeps the data. Files that come with git pull are not checked with our signature, so shamstalk-server update is the main way.
 
 <a name="en-8"></a>
 <h3>8. Backup and moving to another VPS</h3>
@@ -254,6 +264,8 @@ sudo shamstalk-server update
 
 <p>Shams Talk uchun o'z serveringizni ochish. Shams Talk ko'zi ojizlar ham bemalol ishlata oladigan koordinatali ovozli muloqot dasturi: odamlar xonalarda yuradi va bir-birini turgan joyidan eshitadi. Server Linux (VPS) va Windows'da ishlaydi, hammasi, jumladan konsoldagi sozlash ham, ekran o'quvchi bilan ishlaydi.</p>
 
+<p>Bu repozitoriyda Linux serverining o'zi turibdi (app papkasi, install.sh), shuning uchun o'rnatishga git clone yetadi. Windows o'rnatgichi repoga sig'maydi, u faqat Releases'da. Kod ko'rinib turadi, lekin bu open source emas: <a href="LICENSE">LICENSE</a> ga qarang.</p>
+
 <p>Mundarija:</p>
 
 - [1. Nima kerak](#uz-1)
@@ -291,7 +303,14 @@ ssh root@95.46.12.7
 
 <p>Birinchi marta "Are you sure you want to continue connecting" so'raladi: yes yozib Enter bosing. Keyin root parolini yozing (ekranda ko'rinmaydi, bu odatiy) va Enter bosing.</p>
 
-<p>2-qadam. Paketni yuklab oling, arxivni oching va o'rnatgichni ishga tushiring:</p>
+<p>2-qadam. Serverni yuklab olib, o'rnatgichni ishga tushiring. git bilan (u yo'q bo'lsa: sudo apt install git):</p>
+
+```
+git clone https://github.com/FarruxJumanazarov/shamstalk-server.git
+cd shamstalk-server && sudo ./install.sh
+```
+
+<p>Yoki git'siz, arxiv bilan:</p>
 
 ```
 wget https://github.com/FarruxJumanazarov/shamstalk-server/releases/latest/download/shamstalk-server-linux-x64.tar.gz
@@ -420,6 +439,7 @@ sudo shamstalk-server update
 - Windows'da imzosi tekshirilgan yangi o'rnatgich ishga tushadi va serverni o'zi almashtiradi.
 - GitHub'ning o'zi buzilsa ham soxta versiya o'tmaydi: imzo kaliti faqat ishlab chiquvchining kompyuterida.
 - Yangilash sertifikatni hech qachon almashtirmaydi.
+- git clone bilan o'rnatgan bo'lsangiz, shu ham ishlaydi: git pull, keyin o'sha papkada sudo ./install.sh. O'rnatgich dasturni almashtiradi, ma'lumotga tegmaydi. git pull bilan kelgan fayllar bizning imzo bilan tekshirilmaydi, shuning uchun asosiy yo'l shamstalk-server update.
 
 <a name="uz-8"></a>
 <h3>8. Zaxira va boshqa VPS'ga ko'chish</h3>
@@ -497,6 +517,8 @@ sudo shamstalk-server update
 
 <p>Свой сервер для Shams Talk. Shams Talk — доступная программа голосового общения с координатами: люди ходят по комнатам и слышат друг друга с того места, где стоят. Сервер работает на Linux (VPS) и на Windows, всё, включая настройку в консоли, доступно с программой экранного доступа.</p>
 
+<p>В этом репозитории лежит сам Linux-сервер (папка app, install.sh), поэтому для установки достаточно git clone. Установщик для Windows слишком большой для репозитория и есть только в Releases. Код открыт для просмотра, но это не open source: см. <a href="LICENSE">LICENSE</a>.</p>
+
 <p>Содержание:</p>
 
 - [1. Что нужно](#ru-1)
@@ -534,7 +556,14 @@ ssh root@95.46.12.7
 
 <p>В первый раз спросят "Are you sure you want to continue connecting": напишите yes и нажмите Enter. Затем введите пароль root (на экране он не виден, это нормально) и нажмите Enter.</p>
 
-<p>Шаг 2. Скачайте и распакуйте пакет, затем запустите установщик:</p>
+<p>Шаг 2. Скачайте сервер и запустите установщик. Через git (если его нет: sudo apt install git):</p>
+
+```
+git clone https://github.com/FarruxJumanazarov/shamstalk-server.git
+cd shamstalk-server && sudo ./install.sh
+```
+
+<p>Или без git, архивом:</p>
 
 ```
 wget https://github.com/FarruxJumanazarov/shamstalk-server/releases/latest/download/shamstalk-server-linux-x64.tar.gz
@@ -663,6 +692,7 @@ sudo shamstalk-server update
 - На Windows запускается новый установщик с проверенной подписью и сам заменяет сервер.
 - Даже если взломают сам GitHub, поддельная версия не пройдёт: ключ подписи есть только на компьютере разработчика.
 - Обновление никогда не меняет сертификат.
+- Если вы ставили через git clone, работает и так: git pull, затем sudo ./install.sh в той же папке. Установщик заменит программу и не тронет данные. Файлы из git pull нашей подписью не проверяются, поэтому основной способ — shamstalk-server update.
 
 <a name="ru-8"></a>
 <h3>8. Резервная копия и переезд на другой VPS</h3>
