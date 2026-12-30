@@ -186,6 +186,7 @@ sudo shamstalk-server update
 - Windows: the new installer, with its signature checked, runs and replaces the server.
 - Even if GitHub itself were broken into, a fake version would not pass: the signing key exists only on the developer's computer.
 - An update never changes the certificate.
+- From 2.0.4 the server checks the signed list itself every 6 hours and tells its owner and the administrators who may change its settings when a new version is out (once per version; an important one at every login). It shows in shamstalk-server status and in the Windows server window too. To turn it off: update_check = no in shams_server.ini. A server older than 2.0.4 does not know this yet: update it once by hand.
 - If you installed with git clone, this also works: git pull, then sudo ./install.sh in the same folder. The installer replaces the program and keeps the data. Files that come with git pull are not checked with our signature, so shamstalk-server update is the main way.
 
 <a name="en-8"></a>
@@ -202,7 +203,7 @@ sudo shamstalk-server update
 
 <p>Linux: /var/lib/shamstalk. Windows: AppData\Local\ShamsTalkServer.</p>
 
-- shams_server.ini: port, udp_port, host (the address to listen on), public_host (the address people type), min_free_gb (disk space to keep free, default 2), lang, log_size_mb. Passwords are never written to this file;
+- shams_server.ini: port, udp_port, host (the address to listen on), public_host (the address people type), min_free_gb (disk space to keep free, default 2), lang, log_size_mb, update_check (yes: look for a new server version). Passwords are never written to this file;
 - shams.db: the database (accounts, rooms, rights, settings);
 - cert.pem and key.pem: the certificate (made once, never changes);
 - services.json: tokens (only the server can read it);
@@ -439,6 +440,7 @@ sudo shamstalk-server update
 - Windows'da imzosi tekshirilgan yangi o'rnatgich ishga tushadi va serverni o'zi almashtiradi.
 - GitHub'ning o'zi buzilsa ham soxta versiya o'tmaydi: imzo kaliti faqat ishlab chiquvchining kompyuterida.
 - Yangilash sertifikatni hech qachon almashtirmaydi.
+- 2.0.4 dan boshlab server imzolangan ro'yxatni har 6 soatda o'zi tekshiradi va yangi versiya chiqqanda egasiga hamda sozlamalarni o'zgartira oladigan adminlarga aytadi (har versiya uchun bir marta, muhimi har kirishda). Bu shamstalk-server status da va Windows server oynasida ham ko'rinadi. O'chirish: shams_server.ini da update_check = no. 2.0.4 dan eski server buni hali bilmaydi: uni bir marta qo'lda yangilang.
 - git clone bilan o'rnatgan bo'lsangiz, shu ham ishlaydi: git pull, keyin o'sha papkada sudo ./install.sh. O'rnatgich dasturni almashtiradi, ma'lumotga tegmaydi. git pull bilan kelgan fayllar bizning imzo bilan tekshirilmaydi, shuning uchun asosiy yo'l shamstalk-server update.
 
 <a name="uz-8"></a>
@@ -455,7 +457,7 @@ sudo shamstalk-server update
 
 <p>Linux'da /var/lib/shamstalk, Windows'da AppData\Local\ShamsTalkServer.</p>
 
-- shams_server.ini: port, udp_port, host (qaysi manzilda tinglash), public_host (odamlar yozadigan manzil), min_free_gb (diskda qoldiriladigan joy, standart 2), lang, log_size_mb. Parol bu faylga hech qachon yozilmaydi;
+- shams_server.ini: port, udp_port, host (qaysi manzilda tinglash), public_host (odamlar yozadigan manzil), min_free_gb (diskda qoldiriladigan joy, standart 2), lang, log_size_mb, update_check (yes: yangi server versiyasini tekshirish). Parol bu faylga hech qachon yozilmaydi;
 - shams.db: baza (hisoblar, xonalar, huquqlar, sozlamalar);
 - cert.pem va key.pem: sertifikat (bir marta yasaladi, o'zgarmaydi);
 - services.json: tokenlar (faqat server o'qiy oladi);
@@ -692,6 +694,7 @@ sudo shamstalk-server update
 - На Windows запускается новый установщик с проверенной подписью и сам заменяет сервер.
 - Даже если взломают сам GitHub, поддельная версия не пройдёт: ключ подписи есть только на компьютере разработчика.
 - Обновление никогда не меняет сертификат.
+- С 2.0.4 сервер сам проверяет подписанный список каждые 6 часов и сообщает владельцу и администраторам, которые могут менять его настройки, о выходе новой версии (один раз на версию, о важной — при каждом входе). Это видно и в shamstalk-server status, и в окне сервера Windows. Отключить: update_check = no в shams_server.ini. Сервер старше 2.0.4 об этом ещё не знает: обновите его один раз вручную.
 - Если вы ставили через git clone, работает и так: git pull, затем sudo ./install.sh в той же папке. Установщик заменит программу и не тронет данные. Файлы из git pull нашей подписью не проверяются, поэтому основной способ — shamstalk-server update.
 
 <a name="ru-8"></a>
@@ -708,7 +711,7 @@ sudo shamstalk-server update
 
 <p>На Linux /var/lib/shamstalk, на Windows AppData\Local\ShamsTalkServer.</p>
 
-- shams_server.ini: port, udp_port, host (на каком адресе слушать), public_host (адрес, который вводят люди), min_free_gb (сколько места оставлять на диске, по умолчанию 2), lang, log_size_mb. Пароли в этот файл никогда не пишутся;
+- shams_server.ini: port, udp_port, host (на каком адресе слушать), public_host (адрес, который вводят люди), min_free_gb (сколько места оставлять на диске, по умолчанию 2), lang, log_size_mb, update_check (yes: проверять новую версию сервера). Пароли в этот файл никогда не пишутся;
 - shams.db: база (учётные записи, комнаты, права, настройки);
 - cert.pem и key.pem: сертификат (создаётся один раз и не меняется);
 - services.json: токены (читать может только сервер);

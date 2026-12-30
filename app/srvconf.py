@@ -21,6 +21,7 @@ DEFAULTS = {
     "official_host": "itblind.uz",
     "official_port": "10450",
     "update_url": RELEASES + "/latest/download/server-update.json",
+    "update_check": "yes",    # every 6 hours: is there a newer server? Its administrators are told
 }
 
 

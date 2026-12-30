@@ -410,11 +410,11 @@ class Computer:
             if gen != self.generation or self.state == "stopped":
                 return
             self.fails += 1
-            self.say_room("Qo'yib bo'lmadi: %s" % title)
+            self.say_room("Qo'yib bo'lmadi: %s" % title, "skip")
             if self.mode in ("rt", "st") or self.fails >= min(5, len(self.tracks)):
                 self.fails = 0
                 self.stop()
-                self.say_room("Kompyuter to'xtadi: qo'shiqlarni ochib bo'lmayapti")
+                self.say_room("Kompyuter to'xtadi: qo'shiqlarni ochib bo'lmayapti", "error")
             else:
                 self.advance(auto=True)
 
@@ -557,8 +557,11 @@ class Computer:
             self.task.cancel()
 
     # ---------- messages ----------
-    def say_room(self, text):
-        self.srv.to_room(self.rid, {"t": "comp_event", "sid": self.sid, "text": text})
+    def say_room(self, text, kind="play"):
+        """kind tells the listeners' program how to treat it: "play" (someone put a song: a soft sound and a short
+        line), "error" (the computer stopped: the same), "setting", "control" and "skip" (quiet). An older program
+        does not know the kind and treats every event as before."""
+        self.srv.to_room(self.rid, {"t": "comp_event", "sid": self.sid, "text": text, "kind": kind})
 
     def push_state(self):
         self.srv.to_room(self.rid, {"t": "comp_state", **self.state_obj()})
@@ -618,7 +621,7 @@ async def command(srv, comp, s, text):
             return "Qulflashni xona egasi va moderator qila oladi"
         comp.locked = not comp.locked
         comp.say_room("%s kompyuterni %s" % (who, "qulfladi: endi faqat egasi va moderatorlar boshqaradi" if comp.locked
-                                              else "ochdi: hamma boshqara oladi"))
+                                              else "ochdi: hamma boshqara oladi"), "control")
         comp.push_state()
         return "Qulflandi" if comp.locked else "Ochildi"
     if w not in ("c", "v", "m", "sp", "gl", "r", "f", "sv", "k", "fl", "zal", "eho", "ton", "pl", "ef", "o", "u+") or arg:
@@ -634,13 +637,13 @@ async def command(srv, comp, s, text):
                 comp.paused = True
                 comp.state = "paused"
                 comp.push_state()
-                comp.say_room("%s pauza qildi" % who)
+                comp.say_room("%s pauza qildi" % who, "control")
                 return "Pauza"
             if comp.state == "paused":
                 comp.paused = False
                 comp.state = "playing"
                 comp.push_state()
-                comp.say_room("%s davom ettirdi" % who)
+                comp.say_room("%s davom ettirdi" % who, "control")
                 return "Davom etmoqda: %s" % (comp.current.title if comp.current else "")
             if comp.tracks:
                 comp.start(max(0, comp.index))
@@ -659,7 +662,7 @@ async def command(srv, comp, s, text):
         comp.tracks = tracks
         first = comp.first_index()
         comp.start(first)
-        comp.say_room("%s kompyuterda qo'ydi: %s" % (who, tracks[first].title))
+        comp.say_room("%s kompyuterda qo'ydi: %s" % (who, tracks[first].title), "play")
         return "Topildi %d ta. Qo'yildi: %s. Boshqasini tanlash: c raqam" % (len(tracks), tracks[first].title)
     if w in ("u+", "u-"):
         lib = srv.library
@@ -707,7 +710,7 @@ async def command(srv, comp, s, text):
         else:
             first = comp.first_index()
         comp.start(first)
-        comp.say_room("%s kompyuterda qo'ydi: %s" % (who, tracks[first].title))
+        comp.say_room("%s kompyuterda qo'ydi: %s" % (who, tracks[first].title), "play")
         title = tracks[first].title
         if total > len(tracks):
             msg = "Qo'yildi: %s (papkada %d ta, birinchi %d tasi qo'yildi)" % (title, total, len(tracks))
@@ -756,13 +759,22 @@ async def command(srv, comp, s, text):
         comp.tracks = tracks
         first = comp.first_index()
         comp.start(first)
-        comp.say_room("%s kompyuterda havoladan qo'ydi: %s" % (who, tracks[first].title))
+        comp.say_room("%s kompyuterda havoladan qo'ydi: %s" % (who, tracks[first].title), "play")
         return "Qo'yildi: %s%s" % (tracks[first].title, " (jami %d ta)" % len(tracks) if len(tracks) > 1 else "")
     if w == "s":
         if comp.state == "stopped":
-            return "Hech narsa chalinmayapti"
+            if not comp.tracks:
+                return "Hech narsa chalinmayapti"
+            # the list ended by itself: s still takes its results off the screen
+            comp.tracks, comp.index, comp.bag, comp.hist = [], -1, [], []
+            comp.push_state()
+            return "Ro'yxat tozalandi"
+        # a stopped computer shows no old search results: the next song comes from a new search or link
+        comp.tracks = []
+        comp.index = -1
+        comp.bag, comp.hist = [], []
         comp.stop()
-        comp.say_room("%s to'xtatdi" % who)
+        comp.say_room("%s to'xtatdi" % who, "control")
         return "To'xtatildi"
     if w in ("n", "b"):
         if comp.state == "stopped" and not comp.tracks:
@@ -788,7 +800,7 @@ async def command(srv, comp, s, text):
         if not 0 <= i < len(comp.tracks):
             return "Ro'yxatda %d ta qo'shiq bor" % len(comp.tracks)
         comp.start(i)
-        comp.say_room("%s kompyuterda tanladi: %s" % (who, comp.tracks[i].title))
+        comp.say_room("%s kompyuterda tanladi: %s" % (who, comp.tracks[i].title), "play")
         return "Qo'yildi %d: %s" % (n, comp.tracks[i].title)
     if w in ("sf", "sb"):
         try:
@@ -825,7 +837,7 @@ async def command(srv, comp, s, text):
         if not 0.5 <= v <= 2.0:
             return "Tezlik 0.5 dan 2 gacha bo'ladi"
         if comp.set_fx(speed=v):
-            comp.say_room("%s tezlikni o'zgartirdi: %s" % (who, "%g" % comp.speed))
+            comp.say_room("%s tezlikni o'zgartirdi: %s" % (who, "%g" % comp.speed), "setting")
         return "Tezlik %s" % ("%g" % comp.speed)
     if w == "m":
         if not arg:
@@ -920,7 +932,7 @@ async def command(srv, comp, s, text):
             return "Ro'yxatda %d ta" % len(rec)
         comp.tracks = rec
         comp.start(i)
-        comp.say_room("%s kompyuterda qo'ydi: %s" % (who, t.title))
+        comp.say_room("%s kompyuterda qo'ydi: %s" % (who, t.title), "play")
         return "Qo'yildi: %s" % t.title
     if w == "f":
         if not s.uid:
@@ -954,7 +966,7 @@ async def command(srv, comp, s, text):
         import json as _j
         comp.tracks = [Track.from_json(_j.loads(x["ref"])) for x in favs]
         comp.start(i)
-        comp.say_room("%s kompyuterda qo'ydi: %s" % (who, r["title"]))
+        comp.say_room("%s kompyuterda qo'ydi: %s" % (who, r["title"]), "play")
         return "Qo'yildi: %s" % r["title"]
     r = fx_command(comp, w, arg, who)
     if r is not None:
@@ -995,7 +1007,7 @@ def fx_command(comp, w, arg, who):
         except ValueError:
             return ""
         if comp.set_fx(**fxm.clean(p)):
-            comp.say_room("%s effektlarni o'zgartirdi: %s" % (who, fxm.describe(comp.fx)))
+            comp.say_room("%s effektlarni o'zgartirdi: %s" % (who, fxm.describe(comp.fx)), "setting")
         return ""
     if w == "zal":
         if not arg:
@@ -1068,5 +1080,5 @@ def fx_command(comp, w, arg, who):
     else:
         return None
     if changed:
-        comp.say_room("%s effektlarni o'zgartirdi: %s" % (who, fxm.describe(comp.fx)))
+        comp.say_room("%s effektlarni o'zgartirdi: %s" % (who, fxm.describe(comp.fx)), "setting")
     return "Effektlar: %s" % fxm.describe(comp.fx)

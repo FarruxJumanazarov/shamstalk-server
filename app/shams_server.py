@@ -27,7 +27,7 @@ import library as lib_mod
 import srvconf
 from media_services import Services
 
-VERSION = "2.0.3"
+VERSION = "2.0.4"
 SEEN_KEEP = 12 * 3600  # how long a room's files stay reachable for somebody who left it
 KNOCK_TTL = 300  # a knock waits for the owner's answer 5 minutes, as long as the owner's window keeps it
 PROTO = 2
@@ -416,6 +416,7 @@ class Server:
         self.gone_out = 0
         self.listed_state = ""
         self.notices_for_admins = list(self.settings.get("official_notices") or [])
+        self.server_new = None  # a newer server version found in the signed list: {"version", "notes", "important"}
         self.directory = dir_mod.Directory(self, DATA) if DIRECTORY else None
         self.library = lib_mod.Library(self, DATA, CONF.flag("music_paths"))
         self.dev = dev_mod.Dev(self, DATA) if DIRECTORY else None  # the developer panel lives on the official server
@@ -1369,6 +1370,82 @@ class Server:
                     "text_en": ("From the Shams Talk developers: " + n["en"]) if n.get("en") else ""})
             self.save_setting(key, (seen + [n["id"]])[-50:])
 
+    # ---------- a newer server version: the server finds it itself and tells its administrators ----------
+    def fetch_server_update(self):
+        """The signed list of GitHub Releases (the one 'shamstalk-server update' uses). None when there is nothing
+        newer, or when the list is not ours: a broken or foreign list never reaches anyone."""
+        import sys as _sys
+        import urllib.request
+        import trust
+        req = urllib.request.Request(CONF.get("update_url"), headers={"User-Agent": "ShamsTalk-server/" + VERSION})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            info = json.loads(r.read(1 << 20).decode())
+        ver = str(info.get("version") or "")
+        if not ver or vtuple(ver) <= vtuple(VERSION):
+            return None
+        pkgs = info.get("packages") or {}
+        kind = "linux-x64" if _sys.platform.startswith("linux") else "windows-x64"
+        if kind not in pkgs and pkgs:
+            kind = sorted(pkgs)[0]
+        pkg = pkgs.get(kind) or {}
+        signed = {"version": ver, "kind": kind, "sha256": pkg.get("sha256"), "size": pkg.get("size")}
+        if not trust.check(trust.UPDATE_PUB, trust.canon(signed), pkg.get("sig", "")):
+            log.warning("the server update list has a wrong signature: ignored")
+            return None
+        notes = info.get("notes") if isinstance(info.get("notes"), dict) else {}
+        notes = {k: str(notes.get(k) or "")[:600] for k in ("uz", "ru", "en")} if notes else {}
+        important = bool(info.get("important"))
+        if notes or important:
+            part = {"version": ver, "notes": info.get("notes"), "important": info.get("important")}
+            if not trust.check(trust.UPDATE_PUB, trust.canon(part), info.get("notes_sig", "")):
+                notes, important = {}, False  # the version itself is signed; only the words are dropped
+        return {"version": ver, "notes": notes, "important": important}
+
+    async def server_update_loop(self):
+        if DIRECTORY or not CONF.flag("update_check") or not CONF.get("update_url"):
+            return  # the official server is updated from our sources, not from the packages
+        await asyncio.sleep(float(os.environ.get("SHAMS_UPDATE_CHECK_FIRST") or 300))  # shorter only in tests
+        loop = asyncio.get_running_loop()
+        while True:
+            try:
+                new = await loop.run_in_executor(None, self.fetch_server_update)
+            except Exception as e:  # no internet, GitHub out of reach: quietly next time
+                log.info("server update check failed: %s", type(e).__name__)
+                new = self.server_new
+            if new and new != self.server_new:
+                self.server_new = new
+                log.info("new server version available: %s", new["version"])
+                self.write_status()  # 'shamstalk-server status' and the Windows window show it at once
+                for o in list(self.sessions.values()):
+                    self.tell_server_update(o)
+            await asyncio.sleep(6 * 3600)
+
+    def tell_server_update(self, s):
+        """The owner and the administrators who may change the server's settings: once for every version,
+        an important one at every login until the server is updated."""
+        n = self.server_new
+        if not n or not (s.authed and s.uid and self.can(s, "server_config")):
+            return
+        key = "srvupd_seen_%d" % s.uid
+        row = self.db.one("SELECT v FROM settings WHERE k=?", (key,))
+        if row and not n["important"] and json.loads(row["v"]) == n["version"]:
+            return
+        notes, ver, imp = n["notes"], n["version"], n["important"]
+        how_uz = "Yangilash: SSH'da sudo shamstalk-server update, Windows'da server oynasidagi Yangilanishlar tugmasi."
+        how_ru = "Обновление: по SSH sudo shamstalk-server update, в Windows кнопка Обновления в окне сервера."
+        how_en = "To update: sudo shamstalk-server update over SSH, or the Updates button in the server window on Windows."
+        s.send({"t": "sys",
+                "text": "%sServeringiz uchun yangi versiya chiqdi: %s (sizda %s).%s %s" % (
+                    "Muhim yangilanish. " if imp else "", ver, VERSION,
+                    (" Nima yangi: " + notes["uz"]) if notes.get("uz") else "", how_uz),
+                "text_ru": "%sДля вашего сервера вышла новая версия: %s (у вас %s).%s %s" % (
+                    "Важное обновление. " if imp else "", ver, VERSION,
+                    (" Что нового: " + notes["ru"]) if notes.get("ru") else "", how_ru),
+                "text_en": "%sA new version of your server is out: %s (you have %s).%s %s" % (
+                    "Important update. " if imp else "", ver, VERSION,
+                    (" What is new: " + notes["en"]) if notes.get("en") else "", how_en)})
+        self.db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (key, json.dumps(ver)))
+
     def take_notices(self, notices):
         """From the answer of the official server to our announcement: kept, told to the admins online now."""
         if not notices:
@@ -1412,6 +1489,7 @@ class Server:
             self.dev.on_login_announcements(s)
         if self.notices_for_admins and s.admin:
             self.tell_notices(s)
+        self.tell_server_update(s)
         self.send_motd(s)
         self.to_all({"t": "online", "nick": s.nick, "sid": s.sid}, exclude=s)
         info = self.update_info(s)
@@ -3500,7 +3578,8 @@ class Server:
               "online": sum(1 for o in self.sessions.values() if o.authed), "peak": self.peak, "served": self.served,
               "port": PORT, "udp_port": UDP_PORT, "listed": bool(self.settings.get("listed")), "listed_state": self.listed_state,
               "name": self.settings.get("server_name", ""), "rooms": self.db.one("SELECT COUNT(*) n FROM rooms")["n"],
-              "accounts": self.db.one("SELECT COUNT(*) n FROM users")["n"]}
+              "accounts": self.db.one("SELECT COUNT(*) n FROM users")["n"],
+              "new_version": self.server_new["version"] if self.server_new else ""}
         try:
             with open(os.path.join(DATA, "status.json.tmp"), "w", encoding="utf-8") as fh:
                 json.dump(st, fh)
@@ -3548,6 +3627,7 @@ class Server:
             log.info("admin code file present")
         asyncio.create_task(self.reaper())
         asyncio.create_task(self.update_watch())
+        asyncio.create_task(self.server_update_loop())
         self.stop_ev = asyncio.Event()
         asyncio.create_task(self.status_loop())
         if not DIRECTORY:

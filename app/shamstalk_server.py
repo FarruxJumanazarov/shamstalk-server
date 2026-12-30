@@ -477,6 +477,9 @@ def status(c):
             out("%s: %s" % (T("Open servers list"), T("listed") if st.get("listed_state") == "ok" else st.get("listed_state") or "..."))
         else:
             out("%s: %s" % (T("Open servers list"), T("not listed")))
+        if st.get("new_version"):
+            out("%s: %s. %s" % (T("A new server version is available"), st["new_version"],
+                                T("Update: sudo shamstalk-server update") if LINUX else T("Update: the Updates button in the server window")))
     out("%s: %s, %s: %.1f GB" % (T("Port"), c.port, T("Free disk space"), shutil.disk_usage(c.dir).free / 1024 ** 3))
     out("%s: %s" % (T("Data folder"), c.dir))
 
