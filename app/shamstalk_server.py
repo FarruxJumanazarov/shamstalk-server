@@ -23,6 +23,53 @@ from srvtext import T  # noqa: E402
 SERVICE = "shamstalk-server"
 APP_DIR = "/opt/shamstalk-server"
 LINUX = sys.platform.startswith("linux")
+# NumPy 2.4 and newer need SSE4.2 and POPCNT (x86-64-v2); a VPS's plain virtual processor often hides them,
+# and then the server stops at "NumPy was built with baseline optimizations". There NumPy 2.3 is put instead.
+OLD_CPU_PIN = "numpy<2.4"
+
+
+def cpu_old():
+    if not LINUX:
+        return False
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as fh:
+            info = fh.read()
+    except OSError:
+        return False
+    if not re.search(r"^flags\s*:", info, re.M):  # not an x86 processor: nothing to say
+        return False
+    return not (re.search(r"\bsse4_2\b", info) and re.search(r"\bpopcnt\b", info))
+
+
+def pip_install(req):
+    """The libraries of requirements.txt; on an old processor NumPy is held below 2.4 (and taken down if it is
+    newer)."""
+    cmd = [os.path.join(APP_DIR, "venv", "bin", "pip"), "install", "-q", "-r", req]
+    if cpu_old():
+        cons = os.path.join(APP_DIR, "constraints.txt")
+        with open(cons, "w", encoding="utf-8") as fh:
+            fh.write(OLD_CPU_PIN + "\n")
+        cmd += ["-c", cons]
+        out(T("This processor has no SSE4.2 or POPCNT: NumPy 2.3 is used (newer NumPy needs them)."))
+    return subprocess.run(cmd).returncode
+
+
+def my_version():
+    """The server's version read from its file: the update must work even when a library (NumPy) is broken."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        with open(os.path.join(here, "shams_server.py"), encoding="utf-8") as fh:
+            m = re.search(r'^VERSION = "([^"]+)"', fh.read(), re.M)
+        if m:
+            return m.group(1)
+    except OSError:
+        pass
+    from shams_server import VERSION
+    return VERSION
+
+
+def vtuple(v):
+    return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3])
 LOGIN_RE = re.compile(r"^[a-z0-9_а-яёўқғҳ]{3,20}$")
 
 
@@ -535,7 +582,7 @@ def fetch_update(c, kind=None):
     """The newest signed package from GitHub Releases: (version, downloaded file) or (None, reason).
     The list is signed with our key; the file must match the signed sha256 and size."""
     import hashlib
-    from shams_server import VERSION, vtuple
+    VERSION = my_version()
     from trust import UPDATE_PUB, canon, check
     url = c.get("update_url")
     if not url:
@@ -570,7 +617,7 @@ def fetch_update(c, kind=None):
 
 def update(c):
     """Takes a new server version from GitHub Releases. Without our signature nothing is changed."""
-    from shams_server import VERSION
+    VERSION = my_version()
     if LINUX:
         need_root()
     out(T("Checking for a new server version..."))
@@ -600,7 +647,7 @@ def update(c):
     req = os.path.join(tmp, "shamstalk-server", "requirements.txt")
     if os.path.exists(req):
         shutil.copy2(req, os.path.join(APP_DIR, "requirements.txt"))
-        subprocess.run([os.path.join(APP_DIR, "venv", "bin", "pip"), "install", "-q", "-r", req])
+        pip_install(req)
     shutil.rmtree(tmp, ignore_errors=True)
     unit_caps()
     service("restart")

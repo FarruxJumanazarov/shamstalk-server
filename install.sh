@@ -52,7 +52,14 @@ if [ ! -x "$APP/venv/bin/python" ]; then
     python3 -m venv "$APP/venv"
 fi
 "$APP/venv/bin/pip" install -q --upgrade pip >/dev/null
-"$APP/venv/bin/pip" install -q -r "$APP/requirements.txt"
+# NumPy 2.4 and newer need SSE4.2 and POPCNT; a VPS's plain virtual processor often hides them
+CONS=""
+if grep -q "^flags" /proc/cpuinfo 2>/dev/null && ! { grep -qw sse4_2 /proc/cpuinfo && grep -qw popcnt /proc/cpuinfo; }; then
+    echo "numpy<2.4" > "$APP/constraints.txt"
+    CONS="-c $APP/constraints.txt"
+    echo "This processor has no SSE4.2 or POPCNT: NumPy 2.3 is installed (newer NumPy needs them)."
+fi
+"$APP/venv/bin/pip" install -q -r "$APP/requirements.txt" $CONS
 
 cat > "$BIN" <<EOS
 #!/bin/sh
